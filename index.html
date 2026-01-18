@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全方位數字吉凶分析 (雙向建議版)</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --card-bg: #fff;
+            --text-main: #333;
+            --text-sub: #666;
+            --red: #e74c3c;   /* 吉 */
+            --blue: #3498db;  /* 凶 */
+            --green: #2ecc71; /* 吉凶參半/伏位 */
+            --black: #2c3e50; /* 平/黑 */
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        /* --- 輸入區樣式 --- */
+        .input-container {
+            max-width: 400px;
+            margin: 0 auto 20px auto;
+            text-align: center;
+            background: var(--card-bg);
+            padding: 10px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        h1 { margin-top: 0; color: var(--text-main); font-size: 1.5rem; }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        input {
+            padding: 12px;
+            font-size: 1.1rem;
+            width: 50%;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+
+        button {
+            padding: 12px 20px;
+            font-size: 1.1rem;
+            background-color: var(--black);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        /* --- 核心佈局 (Flexbox 自動均分) --- */
+        .dashboard {
+            display: flex;
+            flex-direction: row;
+            gap: 10px;
+            width: 100%;
+            align-items: flex-start;
+        }
+
+        .module-card {
+            flex: 1;
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            min-width: 0;
+            border-top: 5px solid #999;
+        }
+
+        .module-card:nth-child(1) { border-top-color: var(--black); }
+        .module-card:nth-child(2) { border-top-color: #7f8c8d; }
+        .module-card:nth-child(3) { border-top-color: #bdc3c7; }
+
+        .module-title {
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+            text-align: center;
+        }
+
+        /* --- 結果顯示樣式 --- */
+        .big-number {
+            font-size: 3.5rem;
+            font-weight: 500;
+            text-align: center;
+            display: block;
+            margin: 10px 0;
+        }
+
+        .status-badge {
+            display: inline-block;
+            font-size: 1rem;
+            padding: 4px 12px;
+            border-radius: 20px;
+            color: #fff;
+            vertical-align: middle;
+            position: relative;
+            top: -8px;
+            margin-left: 10px;
+        }
+
+        .poem-title { font-size: 1.2rem; font-weight: bold; text-align: center; margin-bottom: 10px; }
+        .poem-desc { font-size: 0.95rem; line-height: 1.6; color: var(--text-sub); white-space: pre-line; background: #fafafa; padding: 15px; border-radius: 8px;}
+
+        /* --- 八星列表 (下拉功能) --- */
+        .star-row { 
+            display: flex; 
+            align-items: flex-start; 
+            border-bottom: 1px dashed #eee; 
+            padding: 10px 0; 
+            cursor: pointer;
+        }
+        
+        .star-row:hover {
+            background-color: #f9f9f9;
+        }
+
+        .star-pair { font-size: 1.8rem; font-weight: bold; width: 70px; text-align: center; flex-shrink: 0; }
+        .star-info { margin-left: 10px; flex: 1; min-width: 0; }
+        .star-name { font-weight: bold; font-size: 1.1rem; margin-bottom: 4px; }
+        
+        /* 摺疊文字區塊 */
+        .star-meaning-box {
+            position: relative;
+            padding-right: 20px;
+        }
+
+        .star-meaning { 
+            font-size: 0.9rem; 
+            color: #555; 
+            line-height: 1.5; 
+            white-space: pre-line;
+            display: -webkit-box;
+            -webkit-line-clamp: 1; /* 預設只顯示一行 */
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .star-meaning.show-full {
+            -webkit-line-clamp: unset;
+        }
+
+        .toggle-icon {
+            position: absolute;
+            right: 0;
+            top: 0;
+            font-size: 0.8rem;
+            color: #999;
+            transition: transform 0.3s ease;
+        }
+
+        .star-meaning.show-full + .toggle-icon {
+            transform: rotate(180deg);
+        }
+
+        /* 顏色工具類 */
+        .text-red { color: var(--red); }
+        .text-blue { color: var(--blue); }
+        .text-green { color: var(--green); }
+        .text-black { color: var(--black); }
+
+        .bg-red { background-color: var(--red); }
+        .bg-blue { background-color: var(--blue); }
+        .bg-green { background-color: var(--green); }
+        .bg-black { background-color: var(--black); }
+
+        /* --- RWD 手機版 --- */
+        @media (max-width: 600px) {
+            .dashboard { flex-direction: column; }
+            .module-card { width: 100%; box-sizing: border-box; }
+        }
+
+        /* --- 列印專用樣式 (Print) --- */
+        @media print {
+            body { background-color: white; padding: 0; }
+            .input-container { display: none !important; }
+            .dashboard { display: block; }
+            .module-card { 
+                border: 1px solid #ccc; 
+                box-shadow: none; 
+                margin-bottom: 20px; 
+                page-break-inside: avoid;
+            }
+            /* 列印時強制展開八星說明 */
+            .star-meaning {
+                display: block !important;
+                -webkit-line-clamp: unset !important;
+                overflow: visible !important;
+                white-space: pre-wrap !important;
+            }
+            .toggle-icon { display: none !important; }
+            .star-row { cursor: default; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="input-container">
+    <h1>數字吉凶綜合分析</h1>
+    <div class="input-group">
+        <input type="text" id="numInput" placeholder="輸入數字" onkeypress="if(event.key==='Enter') runAnalysis()">
+        <button onclick="runAnalysis()">開始計算</button>
+    </div>
+</div>
+
+<div class="dashboard" id="dashboard" style="display: none;">
+    
+    <div class="module-card">
+        <div class="module-title">【總和模組】</div>
+        <div id="result1"></div>
+    </div>
+
+    <div class="module-card">
+        <div class="module-title">【81模組】</div>
+        <div id="result2"></div>
+    </div>
+
+    <div class="module-card">
+        <div class="module-title">【八星模組】</div>
+        <div id="result3"></div>
+    </div>
+
+</div>
+
+<script>
+    // --- 特殊警示清單 ---
+    const listPlateBad = [6, 18, 14, 16, 19, 22, 26, 29, 32];
+    const listPlateGood = [1, 3, 5, 7, 8, 9, 11, 13, 15, 17, 23, 24, 31, 33, 35, 37, 39, 41, 45, 48];
+
+    // --- 八星文字定義 ---
+    const starDefs = {
+        "生氣": { text: "生氣（貪狼星）—大吉／五行：木\n含意：代表生機勃勃、精力旺盛。\n主掌：事業、財運、功名。這是最強的吉星，通常被認為能帶來升遷、創業成功、男丁興旺以及積極向上的動力。", type: "red" },
+        "天醫": { text: "天醫（巨門星）—次吉／五行：土\n含意：代表健康、包容與貴人。\n主掌：健康、醫療、財富。特別有利於疾病康復、遇到良醫或貴人相助。在財運上屬於穩定的正財。", type: "red" },
+        "延年": { text: "延年（武曲星）—中吉／五行：金\n含意：代表長壽、和諧與人際關係。\n主掌：姻緣、家庭和睦、長壽。有利於夫妻感情、尋找伴侶、改善人際關係，也有延年益壽的寓意。", type: "red" },
+        "伏位": { text: "伏位（輔弼星）—小吉／五行：木\n含意：代表平穩、蓄勢待發。\n主掌：安定、保守、平順。這通常是「本位」，代表沒有大起大落，適合修身養性、求穩，是一個讓人感到安穩的方位。", type: "red" },
+        "絕命": { text: "絕命（破軍星）—大凶／五行：金\n含意：代表破壞、意外、極端。\n主掌：災禍、意外傷病、破財。被認為是最凶的星，容易引發心理焦慮、官司糾紛或嚴重的健康問題。", type: "blue" },
+        "五鬼": { text: "五鬼（廉貞星）—次凶／五行：火\n含意：代表好勇鬥狠、反覆無常。\n主掌：口舌是非、火災、失竊。容易招惹小人、發生爭執吵架，或者讓人脾氣暴躁、心神不寧。", type: "blue" },
+        "六煞": { text: "六煞（文曲星）—中凶／五行：水\n含意：代表糾葛、濫情。\n主掌：爛桃花、感情糾紛、賭博嗜好。主要影響感情生活，容易出現婚外情或不正常的男女關係，也可能導致意志消沉。", type: "blue" },
+        "禍害": { text: "禍害（祿存星）—小凶／五行：土\n含意：代表腐蝕、阻礙。\n主掌：瑣碎小事、官非口角、身體微恙。雖然不如絕命星嚴重，但會讓人感到諸事不順，容易因言語得罪人，或有慢性病的困擾。", type: "blue" }
+    };
+
+    // --- 八星數字組合 ---
+    const starMap = {
+        "14": "生氣", "41": "生氣", "28": "生氣", "82": "生氣", "39": "生氣", "93": "生氣", "67": "生氣", "76": "生氣",
+        "13": "天醫", "31": "天醫", "27": "天醫", "72": "天醫", "49": "天醫", "94": "天醫", "68": "天醫", "86": "天醫",
+        "19": "延年", "91": "延年", "26": "延年", "62": "延年", "34": "延年", "43": "延年", "78": "延年", "87": "延年",
+        "11": "伏位", "22": "伏位", "33": "伏位", "44": "伏位", "66": "伏位", "77": "伏位", "88": "伏位", "99": "伏位",
+        "12": "絕命", "21": "絕命", "37": "絕命", "73": "絕命", "48": "絕命", "84": "絕命", "69": "絕命", "96": "絕命",
+        "18": "五鬼", "81": "五鬼", "24": "五鬼", "42": "五鬼", "36": "五鬼", "63": "五鬼", "79": "五鬼", "97": "五鬼",
+        "16": "六煞", "61": "六煞", "29": "六煞", "92": "六煞", "38": "六煞", "83": "六煞", "47": "六煞", "74": "六煞",
+        "17": "禍害", "71": "禍害", "23": "禍害", "32": "禍害", "46": "禍害", "64": "禍害", "89": "禍害", "98": "禍害"
+    };
+
+    // --- 81數吉凶資料 ---
+    const db81 = {
+        1: ["吉", "開天闢地", "萬物根源，始於天地之間，象徵世間的萬事萬物因而群起，具有開創紀元及事業之意，此為大吉之數。"],
+        2: ["凶", "混沌未明", "身處混亂動盪之中，舉步難行，在不明的局勢裏，孤掌難鳴，猶如水面浮萍，靠不到岸卻又構不著地。"],
+        3: ["吉", "祥瑞盡收", "天地已成，世人已生，正可謂一應俱全，得此數者，有天時地利及人和相助，借力使勁，順勢而為。"],
+        4: ["凶", "流於破敗", "縱有才華，但時不予我，因而得不到旁人認同，致使疏於人群之間，孤傲自賞，一生多於苦難之中。"],
+        5: ["吉", "福澤綿延", "陰陽相交，和合完璧，此數有著成功與豐收的意含；五福之中，長壽、富貴、康寧、好德、善終，皆而在握。"],
+        6: ["吉", "吉人天相", "有此數者，得天之庇佑，可說是受寵一生，運勢極為平順，多能承蒙祖之餘蔭。"],
+        7: ["吉", "剛強凌盛", "此數者多為不畏艱苦之人，行事作風彰顯霸氣，其堅強的意志終能招來最後的勝利與成功。"],
+        8: ["吉", "堅毅聰穎", "資質聰慧，堅忍不拔，對於困難險境都能逐一克服，無所畏縮，實乃成大事、立大業之人。"],
+        9: ["凶", "窮困受阻", "名利難獲，易有生不逢時的感歎，陷於負面的思想難以掙脫，最終非旦拖累自身，還會連帶累及旁人。"],
+        10: ["凶", "灰暗潦倒", "猶如烏雲罩頂，卻又揮之不去，一生終將潦倒渡日，難有長才發展；若非體弱，便招血光。"],
+        11: ["吉", "萬象重生", "此數有再生、再起之意，事業、名利、家庭皆能再次興旺，得以發展，擴至更為盡善盡美的局勢。"],
+        12: ["凶", "柔弱無我", "人云亦云，意志過於單薄而顯得毫無主見，太過消極的處於時勢之中，一生難以自成格局。"],
+        13: ["吉", "才高八斗", "身懷謀略，獨出奇才，學識廣博又能因應時勢而有所調整自身，終能平步青雲，獲得不凡的成就。"],
+        14: ["凶", "載浮載沉", "此數不易有旁人相助，家緣也極為淡薄，易與至親之人分散一方，終生勞祿卻無所獲，到頭落得孤寡淒涼。"],
+        15: ["吉", "福壽雙全", "一生福德榮華，能得長輩相助，也能獲得同儕擁簇，得此數者，人生運程比旁人來得順遂。"],
+        16: ["吉", "德高望重", "待人處事宅心仁慈，故能獲以無數人脈得以運用，易成領袖進而成就大業，同時兼具良好的名聲與威望。"],
+        17: ["吉", "權頃排難", "為此數者，生性堅毅剛強，自我意識較高，多能掌握重權，排除萬難，但在人和方面卻顯得不夠圓融。"],
+        18: ["吉", "謀智並濟", "謀略與智慧同時兼具，為人志向堅定，故遇任何困難都能逐一排解，此外，得此數者，亦能名利雙收。"],
+        19: ["凶", "孤寡多難", "此數者，易年幼失怙，歷經死別之難，淪為一生孤獨之命，雖有才智，際遇卻乖違多舛。"],
+        20: ["凶", "險象叢生", "險難不斷，處處逢困，縱有家業也將破敗；又或多病孱弱，終其一生命運坎坷，有志難伸。"],
+        21: ["吉", "權威凌人", "獨立、自主，為人景仰，面對危難視作挑戰，不輕言認輸，具權威與統御之能力。"],
+        22: ["凶", "凋零挫敗", "如秋草逢霜，愈漸蕭條，縱有再遠大的志向，卻連連遭遇折損，最終抑鬱不得志，內心愁苦無限。"],
+        23: ["吉", "大器果斷", "胸襟寬廣，氣概豪雲，如驕陽照地，萬物因此而勃發具有生氣。"],
+        24: ["吉", "財源豐厚", "得此數者，事必躬親，可白手起家，得以富貴豐收，若能樂善好施，所獲之福報則有利家運。"],
+        25: ["吉", "英挺聰慧", "耳聰目明，相貌堂堂，多為人中龍鳳，可成大業，但要注意自身的態度，太過自視甚高。"],
+        26: ["凶帶吉", "雲濤多變", "逢此數者，大多出志士、烈女，一生命運可謂瞬息萬變，有著肝膽俠義心腸，故而人生路途總顯得多舛。"],
+        27: ["吉帶凶", "孤傲自賞", "才智兼具，容易自我肯定而不採納旁人意見，故有失人和，一生起伏大落大起，難以平穩。"],
+        28: ["凶", "別離敗壞", "個性爽朗豪邁，卻家緣福薄，易離散兩地，災禍接連；女性逢此數，容易陷於孤苦之中，無所相依。"],
+        29: ["吉", "足智有謀", "資質聰穎，謀略有為，為人奮發上進且積極，處事方面也可平步青雲，但需注意過多的物慾會有所拖累。"],
+        30: ["吉帶凶", "起伏不定", "有此數者，終其一生浮浮沉沉，吉凶難斷；遭逢劫難仍有機會柳暗花明，不到最後關頭往往看不出結果。"],
+        31: ["吉", "圓滿順遂", "身具才智與果敢的勇氣，有著天生統御領導的能力，逢迎困境皆能逐一擊破，除名利之外，亦能獲得富貴榮景。"],
+        32: ["吉", "貴人相助", "有此筆劃者，遭遇險境與困難多有貴人出面相助，得以逢凶化吉，也容易因為受到長輩及上司提拔。"],
+        33: ["吉", "剛直果決", "行事剛毅果斷，能成大業，不懼艱鉅，越是遇見困厄，越想挑戰，不容自己有所退卻。"],
+        34: ["凶", "流離失所", "此為大凶之數，一生命運顛沛流離，至親至愛容易離自己而遠去；所遇災難劫數不斷，卻又無人能施以援手。"],
+        35: ["吉", "心慈上進", "慈愛仁厚，為人溫良恭儉讓，因個性使然，身旁多有朋友幫助，亦能獲得上司、長輩喜愛。"],
+        36: ["凶", "浪起波瀾", "此數者，多有路見不平的助人豪氣心，因而易招來險難，其運程猶如浪濤洶湧，波瀾不定。"],
+        37: ["吉", "吉相忠厚", "為人不屈不撓，古道熱腸，能得人心而又受人所推崇；此為吉人天相數，需注意權威的拿捏。"],
+        38: ["吉凶各半", "平實無奇", "得此筆劃者，生性聰敏，卻無領導能力，難成鴻圖大業；但若能將其博學發揮運用，朝向藝文界發展。"],
+        39: ["吉", "前程似錦", "財帛於身，壽祿俱全，人生雖有勞碌，卻一片光明，能得如日中天之勢。"],
+        40: ["吉帶凶", "詭變浮沉", "有膽識、有謀略，但際遇起起落落，容易因為一意孤行的個性而招來橫禍，若能事事謹慎面對，則能獲以安康。"],
+        41: ["吉", "福壽有德", "此數為大吉，謀略與才識集於一身，氣宇宣昂而又受人景仰，若不因此而驕恣，則能名利在握。"],
+        42: ["吉帶凶", "奇藝難成", "博智多聞，技藝高又有所才氣，但卻無法專精，故顯技窮，若能堅定意志，專精一術，則能成事。"],
+        43: ["凶帶吉", "意志不堅", "縱有才氣，做事卻容易為圖捷徑而行差踏錯，故有金絮其外、敗絮其中的意味。"],
+        44: ["凶", "黯淡無光", "為此數者，其想法常跳脫常人，常出怪傑之人，也容易因其怪異的脾氣，將自己逼入逆境之中。"],
+        45: ["吉", "諸事順遂", "人生運途順遂，面對再多困難都逐一擊破，獲得最後成功，名利富貴皆在手，但守成不易。"],
+        46: ["凶", "坎坷乖舛", "災厄繫身，家緣福薄，易陷於孤寡，勞碌一生卻無所獲，遭遇困境便隨之意志消沉。"],
+        47: ["吉", "豐收有成", "享有收成果實的意頭。得權貴與財富，運勢順遂少有波折，縱然偶遇困境，也有貴人出面相助。"],
+        48: ["吉", "德高溫厚", "心懷仁慈，為人敦厚且具品德，功名利祿皆能獲得，此數適用於欲從事師字輩行業者。"],
+        49: ["吉凶各半", "風雲變色", "吉凶與成敗都在一線之間，變動起伏較大，看似無險卻暗藏危機，不論家庭或事業上都常遇變化。"],
+        50: ["吉凶各半", "成敗起伏", "不論得與失、禍與福都處於對立的局面，不斷交替輪換著，讓人深受煎熬之苦。"],
+        51: ["吉凶各半", "盛衰浮沉", "昌盛之後，衰敗便起，有先甜後苦的徵兆，人生的起伏不定，早年能有成就，晚年卻會逐漸潰敗。"],
+        52: ["吉", "遠見卓識", "目光深遠，掌握先機，能夠逐一實現理想，抱得名利而歸；此筆劃者，多能白手起家，能成大業。"],
+        53: ["吉凶各半", "秀而不實", "風光一時，瞬間黯然，一生能有名祿，卻難守成，遭逢厄運之時，容易自暴自棄。"],
+        54: ["凶", "哀而傷悲", "懷有一身才氣，卻有志難伸，隨著失意次數的累積，逐漸意志消沉，消極面對，終究難有作為。"],
+        55: ["吉凶各半", "虛有其表", "表象望去似為榮華，其內空洞無實，行事難以心安，故無法踏實，人生較多波瀾。"],
+        56: ["凶", "好大喜功", "為此數者，空有理想，不切實際，做起事來缺乏毅力而又無上進心，只想坐享其成，不願全力付出。"],
+        57: ["吉", "枯木逢春", "此數能成大業，但須歷經艱辛才可獲得。此數利男不利女，若女子用之，其重心會放於工作上。"],
+        58: ["吉", "漸入佳境", "為人務實，實事求是，再多的阻難都能逐一排除，達成目標，人生的旅途屬於先苦後甜，得以安享晚年。"],
+        59: ["凶", "猶疑不定", "面對問題容易退縮，無法堅決意志，今朝有酒今朝醉的人生態度，以致庸碌一生，虛渡光陰。"],
+        60: ["凶", "無智無謀", "過於堅持己見，無視旁人建言，凡事抱著與人相左的意見，以致人和盡失，長久下來容易畫地自限。"],
+        61: ["吉", "富庶繁華", "榮華吉數，能得旺盛的時運，享有天賜的澤惠，為人勤奮上進，需修養自身德行，勿過度自驕。"],
+        62: ["凶", "屋漏逢雨", "運勢慘淡，滿腹的理想，卻無展現長才的領域，失意連連，事業發展總與願違，困厄不斷。"],
+        63: ["吉", "榮貴集身", "生機蓬勃，事事稱心，為人積極奮發，能享榮華與富貴，若能將一己之力福澤社會，其德必能蔭佑子孫。"],
+        64: ["凶", "悲愁無盡", "此數有敗壞、散盡家產之意，經不起挫折與失敗，容易隨困厄而沉淪，歷萬劫而不復，為大凶之數。"],
+        65: ["吉", "福祿圓滿", "逢此數，人生圓滿稱心，能受人敬仰，又能享有榮貴，其圓融的個性能深得長輩與友人的讚許。"],
+        66: ["凶", "烏雲蔽日", "進退維谷，紛擾綿延，如萬物失去驕陽的滋養，頓時失去生氣，心也隨著漆黑無光而顯灰暗。"],
+        67: ["吉", "利祿亨通", "思慮周詳，反應靈敏，一生能得名利，且富貴無雙，有著白手興家的本事，實現志向與理想。"],
+        68: ["吉", "豪氣干雲", "悟性聰潁，心思縝密，個性為爽朗之人，不拘泥於小節，能成就大格局之事業，唯需注意樹大招風。"],
+        69: ["凶", "逆境踟躕", "逢此數者，多為不知足之人，頻臨挫敗，以致裹足不前，流連原地，會因造化弄人，而顯得悲觀。"],
+        70: ["凶", "苦陷淒涼", "所做無所成，一生慘淡經營，困坐愁城，而彰顯的鬱鬱寡歡，此外，需注意血光、意外等災厄。"],
+        71: ["吉帶凶", "徒生波瀾", "此筆劃容易迷失、沒有方向，做起事來缺乏貫徹之心，但能得貴人相助，若能順勢而起，則能有成。"],
+        72: ["凶帶吉", "劫難藏身", "表面看去福將臨至，卻是凶險藏於其中，遇困頓之時，易屈服而顯頹廢，需積極面對。"],
+        73: ["吉帶凶", "有志無力", "空有志比天高的理想，卻無全力以赴的決心，容易好高騖遠，雖得天賜的福氣，但若不能有所掌握。"],
+        74: ["凶", "花殘凋零", "為此數者，易散盡家產，敗壞家業，一生散漫沉淪，隨風飄盪，陷於自身所招來的困苦。"],
+        75: ["吉帶凶", "不妄則吉", "缺乏判斷能力，太過貿然躁進，反倒招來損害，需先停下腳步，退回原處，方能保身。"],
+        76: ["凶", "家破離散", "此為大凶之數，人生於險惡之中起伏，家庭易碎，骨肉離散，以致最後孑然一身。"],
+        77: ["吉凶各半", "喜樂無常", "喜憂各半，一生於好壞間打轉，人生之路沒太大凶險，多在勞碌中渡過。"],
+        78: ["吉帶凶", "轉眼成敗", "有才華但缺謀略，是成或敗皆在頃刻之間，容易早年得勢，中年失守，需謹慎。"],
+        79: ["凶", "日月無光", "為人處事缺乏行動力，凡事只想著坐收漁利，而忽略中間的過程。"],
+        80: ["凶", "事事相悖", "為此數者，做起事來難如其意，總有所悖離，一生奔波勞碌，災厄叢生，身處逆勢難有作為。"],
+        81: ["吉", "祥瑞雲光", "此為大吉之筆劃，能克服一切困難，化厄消災，富貴、名利與福澤皆俱，能成就偉大事業。"]
+    };
+
+    // --- 功能邏輯 ---
+
+    // 展開/收合八星說明的函式
+    function toggleDesc(element) {
+        const textDiv = element.querySelector('.star-meaning');
+        if (textDiv) {
+            textDiv.classList.toggle('show-full');
+        }
+    }
+
+    function runAnalysis() {
+        const inputStr = document.getElementById("numInput").value.replace(/\D/g, "");
+        if(!inputStr) { alert("請輸入數字！"); return; }
+
+        document.getElementById("dashboard").style.display = "flex";
+
+        // 1. 總和模組
+        let sum = 0;
+        for(let c of inputStr) sum += parseInt(c);
+        renderModule1(sum);
+
+        // 2. 81模組
+        try {
+            let bigVal = BigInt(inputStr);
+            let rem = Number(bigVal % 80n);
+            if(rem === 0) rem = 80;
+            renderModule2(rem);
+        } catch(e) {
+            renderModule2(sum % 80 || 80);
+        }
+
+        // 3. 八星模組
+        renderModule3(inputStr);
+    }
+
+    function renderModule1(sum) {
+        let colorClass = "text-black";
+        let badgeClass = "bg-black";
+        
+        // 1. 先判斷基礎顏色 (依據 db81 內容)
+        let key = sum > 81 ? (sum % 80 || 80) : sum;
+        let info = db81[key] || ["平", "未知", "無資料"];
+        let typeText = info[0]; // 取得吉/凶字串
+
+        if (typeText.includes("吉") && typeText.includes("凶") || typeText.includes("半")) {
+            colorClass = "text-green"; badgeClass = "bg-green";
+        } else if (typeText.includes("吉")) {
+            colorClass = "text-red"; badgeClass = "bg-red";
+        } else if (typeText.includes("凶")) {
+            colorClass = "text-blue"; badgeClass = "bg-blue";
+        }
+
+        // 2. 特殊警示機制 (車牌建議)
+        let suffix = "";
+        
+        // 檢查「不建議」清單
+        if (listPlateBad.includes(sum)) {
+            suffix = " (車牌不建議)";
+        } 
+        // 檢查「建議」清單
+        else if (listPlateGood.includes(sum)) {
+            suffix = " (車牌建議)";
+        }
+
+        let html = `
+            <span class="big-number ${colorClass}">${sum}</span>
+            <div style="text-align:center; margin-bottom:10px;">
+                <span class="status-badge ${badgeClass}">${typeText}${suffix}</span>
+            </div>
+            <div class="poem-title">${info[1]}</div>
+            <div class="poem-desc">${info[2]}</div>
+        `;
+        document.getElementById("result1").innerHTML = html;
+    }
+
+    function renderModule2(num) {
+        let info = db81[num] || ["未知", "未知", "無資料"];
+        let type = info[0];
+        let colorClass = "text-black";
+        let badgeClass = "bg-black";
+
+        if(type.includes("吉") && type.includes("凶") || type.includes("半")) {
+            colorClass = "text-green"; badgeClass = "bg-green";
+        } else if (type.includes("吉")) {
+            colorClass = "text-red"; badgeClass = "bg-red";
+        } else if (type.includes("凶")) {
+            colorClass = "text-blue"; badgeClass = "bg-blue";
+        }
+
+        let html = `
+            <span class="big-number ${colorClass}">${num}</span>
+            <div style="text-align:center; margin-bottom:10px;">
+                <span class="status-badge ${badgeClass}">${type}</span>
+            </div>
+            <div class="poem-title">${info[1]}</div>
+            <div class="poem-desc">${info[2]}</div>
+        `;
+        document.getElementById("result2").innerHTML = html;
+    }
+
+    function renderModule3(str) {
+        const container = document.getElementById("result3");
+        if(str.length < 2) {
+            container.innerHTML = "<p style='text-align:center; color:#666;'>數字過短，無法分析</p>";
+            return;
+        }
+
+        let html = "";
+        for(let i=0; i<str.length-1; i++) {
+            let pair = str.substr(i, 2);
+            let star = starMap[pair];
+            
+            if(star) {
+                let info = starDefs[star];
+                let colorClass = info.type === "red" ? "text-red" : "text-blue";
+                
+                html += `
+                <div class="star-row" onclick="toggleDesc(this)">
+                    <div class="star-pair ${colorClass}">${pair}</div>
+                    <div class="star-info">
+                        <div class="star-name ${colorClass}">${star}</div>
+                        <div class="star-meaning-box">
+                            <div class="star-meaning">${info.text}</div>
+                            <span class="toggle-icon">▼</span>
+                        </div>
+                    </div>
+                </div>`;
+            } else {
+                html += `
+                <div class="star-row">
+                    <div class="star-pair text-black">${pair}</div>
+                    <div class="star-info">
+                        <div class="star-name text-black">中性數字</div>
+                    </div>
+                </div>`;
+            }
+        }
+        container.innerHTML = html;
+    }
+</script>
+
+</body>
+</html>
